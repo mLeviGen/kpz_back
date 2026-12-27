@@ -1,0 +1,720 @@
+{
+  "info": {
+    "name": "Сироварня — CRUD поставок",
+    "description": "Запускайте всю колекцію по порядку. Вона створює тимчасові записи та видаляє їх наприкінці. Для ручної перевірки Postman збережіть вкладені відповіді й HTTP 400 зі списку.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/v1",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "admin@admin.com",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "pass1",
+      "type": "string"
+    },
+    {
+      "key": "suffix",
+      "value": "manual",
+      "type": "string"
+    },
+    {
+      "key": "supplierId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "rawMaterialId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "supplyId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "01 · Вхід адміністратора",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const authorization = pm.response.json().data;",
+              "pm.test(\"Отримано JWT\", () => pm.expect(authorization).to.match(/^Bearer /));",
+              "pm.collectionVariables.set(\"token\", authorization.replace(/^Bearer /, \"\"));",
+              "pm.collectionVariables.set(\"suffix\", pm.variables.replaceIn(\"{{$guid}}\").slice(0, 8));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Постачальники",
+      "item": [
+        {
+          "name": "Створити постачальника",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/suppliers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Ферма {{suffix}}\",\"phone\":\"+380671234567\",\"email\":\"farm@example.com\",\"address\":\"Львів\",\"rating\":5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const supplier = pm.response.json().data;",
+                  "pm.collectionVariables.set(\"supplierId\", String(supplier.id));",
+                  "pm.test(\"DTO постачальника\", () => { pm.expect(supplier).to.have.property(\"rating\", 5); pm.expect(supplier).not.to.have.property(\"createdAt\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список постачальників",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/suppliers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Запис є в списку\", () => pm.expect(pm.response.json().data.map(row => String(row.id))).to.include(pm.collectionVariables.get(\"supplierId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Постачальник за ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/suppliers/{{supplierId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Оновити постачальника",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/suppliers/{{supplierId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Ферма {{suffix}}\",\"phone\":\"+380671234567\",\"email\":\"farm@example.com\",\"address\":\"Тернопіль\",\"rating\":5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Адресу оновлено\", () => pm.expect(pm.response.json().data.address).to.eql(\"Тернопіль\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Некоректна оцінка — 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/suppliers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Некоректна оцінка\",\"rating\":7}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Помилка валідації для rating\", () => pm.expect(pm.response.json().errorsValidation[0]).to.have.property(\"rating\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 · Сировина",
+      "item": [
+        {
+          "name": "Створити сировину",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/raw-materials",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Молоко {{suffix}}\",\"unit\":\"л\",\"shelfLifeDays\":3,\"allergenFlag\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"rawMaterialId\", String(pm.response.json().data.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список сировини",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/raw-materials"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Запис є в списку\", () => pm.expect(pm.response.json().data.map(row => String(row.id))).to.include(pm.collectionVariables.get(\"rawMaterialId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Сировина за ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/raw-materials/{{rawMaterialId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Оновити сировину",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/raw-materials/{{rawMaterialId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Молоко {{suffix}}\",\"unit\":\"л\",\"shelfLifeDays\":4,\"allergenFlag\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Термін зберігання оновлено\", () => pm.expect(pm.response.json().data.shelfLifeDays).to.eql(4));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 · Поставки та зв’язки",
+      "item": [
+        {
+          "name": "Створити поставку",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/supplies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"supplierId\":{{supplierId}},\"rawMaterialId\":{{rawMaterialId}},\"costNumeric\":\"24.50\",\"leadTimeDays\":2}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"supplyId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Список поставок",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/supplies"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Поставка є в списку\", () => pm.expect(pm.response.json().data.map(row => row.id)).to.include(pm.collectionVariables.get(\"supplyId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Поставка за ID — вкладені DTO",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/supplies/{{supplyId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const supply = pm.response.json().data;",
+                  "pm.test(\"Завантажено і постачальника, і сировину\", () => {",
+                  "    pm.expect(String(supply.supplier.id)).to.eql(pm.collectionVariables.get(\"supplierId\"));",
+                  "    pm.expect(String(supply.rawMaterial.id)).to.eql(pm.collectionVariables.get(\"rawMaterialId\"));",
+                  "    pm.expect(supply.supplier.name).to.contain(\"Ферма\");",
+                  "    pm.expect(supply.rawMaterial.unit).to.eql(\"л\");",
+                  "    pm.expect(supply.costNumeric).to.eql(\"24.50\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Оновити поставку",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/supplies/{{supplyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"supplierId\":{{supplierId}},\"rawMaterialId\":{{rawMaterialId}},\"costNumeric\":\"25.75\",\"leadTimeDays\":0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ціну й термін оновлено\", () => { pm.expect(pm.response.json().data.costNumeric).to.eql(\"25.75\"); pm.expect(pm.response.json().data.leadTimeDays).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Повторити пару — 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/supplies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"supplierId\":{{supplierId}},\"rawMaterialId\":{{rawMaterialId}},\"costNumeric\":\"24.50\",\"leadTimeDays\":2}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Некоректна ціна — 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/supplies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"supplierId\":{{supplierId}},\"rawMaterialId\":{{rawMaterialId}},\"costNumeric\":\"-1\",\"leadTimeDays\":2}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Помилка валідації для costNumeric\", () => pm.expect(pm.response.json().errorsValidation[0]).to.have.property(\"costNumeric\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити поставку",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/supplies/{{supplyId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалення поставки",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/supplies/{{supplyId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Створити поставку для каскадної перевірки",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/supplies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"supplierId\":{{supplierId}},\"rawMaterialId\":{{rawMaterialId}},\"costNumeric\":\"24.50\",\"leadTimeDays\":2}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"supplyId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 · Видалення та каскад",
+      "item": [
+        {
+          "name": "Видалити постачальника",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/suppliers/{{supplierId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалення постачальника",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/suppliers/{{supplierId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити каскадне видалення поставки",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/supplies/{{supplyId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Видалити сировину",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/raw-materials/{{rawMaterialId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Перевірити видалення сировини",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/raw-materials/{{rawMaterialId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

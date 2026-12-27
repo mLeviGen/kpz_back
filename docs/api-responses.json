@@ -1,0 +1,44 @@
+[
+  {
+    "request": "GET /v1/supplies/8",
+    "status": 200,
+    "body": {
+      "message": "Record found",
+      "data": {
+        "id": "8",
+        "costNumeric": "25.75",
+        "leadTimeDays": 2,
+        "supplier": {
+          "id": 4,
+          "name": "Карпатська ферма",
+          "phone": "+380671234567",
+          "email": "farm@example.com",
+          "address": "Львів",
+          "rating": 5
+        },
+        "rawMaterial": {
+          "id": 4,
+          "name": "Коров’яче молоко",
+          "unit": "л",
+          "shelfLifeDays": 4,
+          "allergenFlag": true
+        }
+      }
+    }
+  },
+  {
+    "request": "POST /v1/supplies",
+    "status": 400,
+    "body": {
+      "errorType": "Validation",
+      "errorMessage": "Check the submitted fields",
+      "errors": null,
+      "errorRaw": null,
+      "errorsValidation": [
+        {
+          "costNumeric": "Enter a nonnegative amount up to 99999999.99 with at most two decimal places"
+        }
+      ]
+    }
+  }
+]

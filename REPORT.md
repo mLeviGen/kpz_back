@@ -1,0 +1,88 @@
+# Звіт з лабораторно-практичних робіт №5–6
+## Сироварня — бекенд
+
+**Мета.** Реалізувати пов’язані сутності бази даних курсового проєкту, керування даними через REST API, міграції TypeORM, сервісний шар, валідацію та DTO.
+
+### ЛПР №5. Сутності та REST API
+
+На базі Express, TypeScript, PostgreSQL і TypeORM реалізовано три сутності зі схеми [курсової роботи](https://github.com/mLeviGen/kursovaya2025db).
+
+| Сутність | Основні поля | Призначення |
+| --- | --- | --- |
+| Supplier | id, name, phone, email, address, rating | Довідник постачальників |
+| RawMaterial | id, name, unit, shelfLifeDays, allergenFlag | Довідник сировини |
+| Supply | id, supplierId, rawMaterialId, costNumeric, leadTimeDays | Поставка сировини від постачальника |
+
+Зв’язки: Supplier 1 → N Supply та RawMaterial 1 → N Supply. Пара «постачальник — сировина» унікальна. Зовнішні ключі з каскадним видаленням та обмеження цін, рейтингів і термінів зберігання визначені в [міграції](src/orm/migrations/1797192463493-CreateSupplyCatalog.ts). [Класи сутностей](src/orm/entities/catalog) описують поля та реляційні зв’язки TypeORM.
+
+| Ресурс | Створення | Читання | Оновлення | Видалення |
+| --- | --- | --- | --- | --- |
+| /v1/suppliers | POST / | GET /, GET /:id | PUT /:id, PATCH /:id | DELETE /:id |
+| /v1/raw-materials | POST / | GET /, GET /:id | PUT /:id, PATCH /:id | DELETE /:id |
+| /v1/supplies | POST / | GET /, GET /:id | PUT /:id, PATCH /:id | DELETE /:id |
+
+Маршрути реалізовано у [catalog.ts](src/routes/v1/catalog.ts). Для виконання операцій потрібен чинний JWT та роль адміністратора. Для запуску міграцій після налаштування БД використовується `npm run migration:run`. Під час попереднього тестування міграції були застосовані: API зберіг і повернув пов’язані записи в PostgreSQL.
+
+### ЛПР №6. Архітектура та валідація
+
+| Шар | Відповідальність | Реалізація |
+| --- | --- | --- |
+| Middleware | Перевіряє JWT, роль, типи та обмеження вхідних даних | [validation/catalog.ts](src/middleware/validation/catalog.ts) |
+| Controller | Викликає сервіс, виконує перетворення в DTO, формує HTTP-відповідь | [controllers/catalog.ts](src/controllers/catalog.ts) |
+| Service | Реалізує CRUD, завантаження зв’язків та обробку конфліктів | [CatalogService.ts](src/services/CatalogService.ts), [SupplyService.ts](src/services/SupplyService.ts) |
+| Repository | Доступ до таблиць через TypeORM | Репозиторії, отримані сервісом через getRepository |
+
+Фрагмент middleware: помилка валідації передається до обробника помилок шаблону зі статусом 400.
+
+```ts
+if (errors.length) {
+  return next(new CustomError(400, 'Validation', 'Check the submitted fields', null, null, errors));
+}
+req.body = validated;
+return next();
+```
+
+Сервіс поставок використовує базовий CRUD-сервіс і завантажує обидва зв’язки:
+
+```ts
+export class SupplyService extends CatalogService<Supply> {
+  constructor() {
+    super(Supply, 'Supply', ['supplier', 'rawMaterial']);
+  }
+}
+```
+
+[ResponseDTO](src/dto/catalog.ts) задає публічну структуру відповіді, а не повертає сутність напряму.
+
+```ts
+export class SupplyResponseDTO {
+  readonly id: string;
+  readonly costNumeric: string;
+  readonly leadTimeDays: number | null;
+  readonly supplier: SupplierResponseDTO;
+  readonly rawMaterial: RawMaterialResponseDTO;
+
+  constructor(supply: Supply) {
+    this.id = supply.id;
+    this.costNumeric = supply.costNumeric;
+    this.leadTimeDays = supply.leadTimeDays;
+    this.supplier = new SupplierResponseDTO(supply.supplier);
+    this.rawMaterial = new RawMaterialResponseDTO(supply.rawMaterial);
+  }
+}
+```
+
+### Результати тестування
+
+Імпортована [колекція Postman](postman/Cheese_Supplies.postman_collection.json) містить запити CRUD, перевірки зв’язків, валідації, конфлікту унікальності та каскадного видалення. Збережений [прогін Newman](docs/postman-run.txt): 24 запити, 35 успішних перевірок, 0 невдалих. [Приклади JSON](docs/api-responses.json).
+
+27.12.2026 створено навчальні записи: постачальник №6, сировина №5, поставка №9. Запит `GET http://localhost:4000/v1/supplies/9` повернув `200 OK`, у JSON присутні вкладені `supplier` та `rawMaterial`.
+
+![Postman — успішний GET поставки, 200 OK](docs/postman-supply-200.png)
+
+Запит `POST http://localhost:4000/v1/supplies` із `costNumeric: "-1"` повернув `400 Bad Request` із конкретною помилкою поля. Некоректний запис не створено.
+
+![Postman — помилка валідації ціни, 400 Bad Request](docs/postman-price-400.png)
+
+**Висновок.** Реалізовано три пов’язані сутності, REST API, розділення відповідальності, middleware і контрольовані DTO. Успішне отримання реляційних даних і відхилення некоректної ціни підтверджені фактичними запитами.
+

@@ -1,0 +1,134 @@
+newman
+
+Сироварня — CRUD поставок
+
+→ 01 · Вхід адміністратора
+  POST http://localhost:4400/v1/auth/login [200 OK, 1.38kB, 110ms]
+  √  HTTP 200
+  √  Отримано JWT
+
+□ 02 · Постачальники
+└ Створити постачальника
+  POST http://localhost:4400/v1/suppliers [201 Created, 1.5kB, 20ms]
+  √  HTTP 201
+  √  DTO постачальника
+
+└ Список постачальників
+  GET http://localhost:4400/v1/suppliers [200 OK, 1.5kB, 7ms]
+  √  HTTP 200
+  √  Запис є в списку
+
+└ Постачальник за ID
+  GET http://localhost:4400/v1/suppliers/3 [200 OK, 1.49kB, 6ms]
+  √  HTTP 200
+
+└ Оновити постачальника
+  PUT http://localhost:4400/v1/suppliers/3 [200 OK, 1.5kB, 12ms]
+  √  HTTP 200
+  √  Адресу оновлено
+
+└ Некоректна оцінка — 400
+  POST http://localhost:4400/v1/suppliers [400 Bad Request, 1.51kB, 4ms]
+  √  HTTP 400
+  √  Помилка валідації для rating
+
+□ 03 · Сировина
+└ Створити сировину
+  POST http://localhost:4400/v1/raw-materials [201 Created, 1.47kB, 13ms]
+  √  HTTP 201
+
+└ Список сировини
+  GET http://localhost:4400/v1/raw-materials [200 OK, 1.46kB, 4ms]
+  √  HTTP 200
+  √  Запис є в списку
+
+└ Сировина за ID
+  GET http://localhost:4400/v1/raw-materials/3 [200 OK, 1.46kB, 6ms]
+  √  HTTP 200
+
+└ Оновити сировину
+  PUT http://localhost:4400/v1/raw-materials/3 [200 OK, 1.46kB, 10ms]
+  √  HTTP 200
+  √  Термін зберігання оновлено
+
+□ 04 · Поставки та зв’язки
+└ Створити поставку
+  POST http://localhost:4400/v1/supplies [201 Created, 1.67kB, 12ms]
+  √  HTTP 201
+
+└ Список поставок
+  GET http://localhost:4400/v1/supplies [200 OK, 1.67kB, 5ms]
+  √  HTTP 200
+  √  Поставка є в списку
+
+└ Поставка за ID — вкладені DTO
+  GET http://localhost:4400/v1/supplies/5 [200 OK, 1.67kB, 5ms]
+  √  HTTP 200
+  √  Завантажено і постачальника, і сировину
+
+└ Оновити поставку
+  PUT http://localhost:4400/v1/supplies/5 [200 OK, 1.67kB, 10ms]
+  √  HTTP 200
+  √  Ціну й термін оновлено
+
+└ Повторити пару — 409
+  POST http://localhost:4400/v1/supplies [409 Conflict, 1.46kB, 7ms]
+  √  HTTP 409
+
+└ Некоректна ціна — 400
+  POST http://localhost:4400/v1/supplies [400 Bad Request, 1.56kB, 4ms]
+  √  HTTP 400
+  √  Помилка валідації для costNumeric
+
+└ Видалити поставку
+  DELETE http://localhost:4400/v1/supplies/5 [204 No Content, 1.24kB, 6ms]
+  √  HTTP 204
+
+└ Перевірити видалення поставки
+  GET http://localhost:4400/v1/supplies/5 [404 Not Found, 1.46kB, 6ms]
+  √  HTTP 404
+
+└ Створити поставку для каскадної перевірки
+  POST http://localhost:4400/v1/supplies [201 Created, 1.67kB, 9ms]
+  √  HTTP 201
+
+□ 05 · Видалення та каскад
+└ Видалити постачальника
+  DELETE http://localhost:4400/v1/suppliers/3 [204 No Content, 1.24kB, 5ms]
+  √  HTTP 204
+
+└ Перевірити видалення постачальника
+  GET http://localhost:4400/v1/suppliers/3 [404 Not Found, 1.46kB, 4ms]
+  √  HTTP 404
+
+└ Перевірити каскадне видалення поставки
+  GET http://localhost:4400/v1/supplies/7 [404 Not Found, 1.46kB, 4ms]
+  √  HTTP 404
+
+└ Видалити сировину
+  DELETE http://localhost:4400/v1/raw-materials/3 [204 No Content, 1.24kB, 6ms]
+  √  HTTP 204
+
+└ Перевірити видалення сировини
+  GET http://localhost:4400/v1/raw-materials/3 [404 Not Found, 1.46kB, 4ms]
+  √  HTTP 404
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                24 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                24 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                35 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 2.2s                                       │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 4.08kB (approx)                           │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 11ms [min: 4ms, max: 110ms, s.d.: 20ms] │
+└────────────────────────────────────────────────────────────────┘
