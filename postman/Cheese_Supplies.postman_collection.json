@@ -210,6 +210,44 @@
           ]
         },
         {
+          "name": "Частково оновити постачальника (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/suppliers/{{supplierId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rating\":4}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"PATCH updates only the requested field\", () => {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.rating).to.eql(4);",
+                  "  pm.expect(data.address).to.eql('Тернопіль');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Некоректна оцінка — 400",
           "request": {
             "method": "POST",
@@ -354,6 +392,44 @@
               }
             }
           ]
+        },
+        {
+          "name": "Частково оновити сировину (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/raw-materials/{{rawMaterialId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"shelfLifeDays\":5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"PATCH updates only the requested field\", () => {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.shelfLifeDays).to.eql(5);",
+                  "  pm.expect(data.allergenFlag).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -470,6 +546,46 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"Ціну й термін оновлено\", () => { pm.expect(pm.response.json().data.costNumeric).to.eql(\"25.75\"); pm.expect(pm.response.json().data.leadTimeDays).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Частково оновити поставку (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/supplies/{{supplyId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"leadTimeDays\":1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"PATCH updates only the requested field\", () => {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.leadTimeDays).to.eql(1);",
+                  "  pm.expect(data.costNumeric).to.eql('25.75');",
+                  "  pm.expect(String(data.supplier.id)).to.eql(pm.collectionVariables.get('supplierId'));",
+                  "  pm.expect(String(data.rawMaterial.id)).to.eql(pm.collectionVariables.get('rawMaterialId'));",
+                  "});"
                 ]
               }
             }
