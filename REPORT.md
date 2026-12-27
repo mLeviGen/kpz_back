@@ -86,3 +86,20 @@ export class SupplyResponseDTO {
 
 **Висновок.** Реалізовано три пов’язані сутності, REST API, розділення відповідальності, middleware і контрольовані DTO. Успішне отримання реляційних даних і відхилення некоректної ціни підтверджені фактичними запитами.
 
+### Підсумкова перевірка від 27.12.2026
+
+Таблиці PostgreSQL: `supplier`, `raw_material`, `supply`. Міграції й початкове наповнення успішно застосовано до чистої тестової БД. Через `pg_constraint` перевірено зовнішні ключі `supply.supplier_id → supplier.id` та `supply.raw_material_id → raw_material.id`, обидва з `ON DELETE CASCADE`.
+
+Повторний [фактичний прогін Newman](docs/final-newman-2026-12-27.txt): 24 запити, 35 успішних перевірок, 0 невдалих. Перевірено CRUD усіх сутностей, валідацію, унікальність, вкладені DTO та каскадне видалення.
+
+У файлі `validation/catalog.ts` використано бібліотеку `validator` (`isLength`, `isEmail`) і штатний обробник `CustomError` Express-бойлерплейту. Для запуску потрібен Node.js 22; HTTP-сервер очікує готовності з’єднання з PostgreSQL.
+
+Приклад методу спільного сервісу:
+
+```ts
+async findOne(id: Entity['id']): Promise<Entity> {
+  const entity = await this.repository.findOne(id, { relations: this.relations });
+  if (!entity) throw this.notFound();
+  return entity;
+}
+```
