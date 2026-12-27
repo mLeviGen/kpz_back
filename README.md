@@ -23,6 +23,7 @@
 
 Маршрути реалізовано у [catalog.ts](src/routes/v1/catalog.ts). Для виконання операцій потрібен чинний JWT та роль адміністратора. Для запуску міграцій після налаштування БД використовується `npm run migration:run`. Під час попереднього тестування міграції були застосовані: API зберіг і повернув пов’язані записи в PostgreSQL.
 
+Таблиці PostgreSQL: `supplier`, `raw_material`, `supply`. Міграції застосовано до чистої тестової БД. Перевірено два зовнішні ключі в `supply` з `ON DELETE CASCADE`.
 ### ЛПР №6. Архітектура та валідація
 
 | Шар | Відповідальність | Реалізація |
@@ -74,7 +75,7 @@ export class SupplyResponseDTO {
 
 ### Результати тестування
 
-Імпортована [колекція Postman](postman/Cheese_Supplies.postman_collection.json) містить запити CRUD, перевірки зв’язків, валідації, конфлікту унікальності та каскадного видалення. Збережений [прогін Newman](docs/postman-run.txt): 24 запити, 35 успішних перевірок, 0 невдалих. [Приклади JSON](docs/api-responses.json).
+Імпортована [колекція Postman](postman/Cheese_Supplies.postman_collection.json) містить запити CRUD, перевірки зв’язків, валідації, конфлікту унікальності та каскадного видалення. [Приклади JSON](docs/api-responses.json).
 
 27.12.2026 створено навчальні записи: постачальник №6, сировина №5, поставка №9. Запит `GET http://localhost:4000/v1/supplies/9` повернув `200 OK`, у JSON присутні вкладені `supplier` та `rawMaterial`.
 
@@ -86,23 +87,6 @@ export class SupplyResponseDTO {
 
 **Висновок.** Реалізовано три пов’язані сутності, REST API, розділення відповідальності, middleware і контрольовані DTO. Успішне отримання реляційних даних і відхилення некоректної ціни підтверджені фактичними запитами.
 
-### Підсумкова перевірка від 27.12.2026
-
-Таблиці PostgreSQL: `supplier`, `raw_material`, `supply`. Міграції й початкове наповнення успішно застосовано до чистої тестової БД. Через `pg_constraint` перевірено зовнішні ключі `supply.supplier_id → supplier.id` та `supply.raw_material_id → raw_material.id`, обидва з `ON DELETE CASCADE`.
-
-Повторний [фактичний прогін Newman](docs/final-newman-2026-12-27.txt): 24 запити, 35 успішних перевірок, 0 невдалих. Перевірено CRUD усіх сутностей, валідацію, унікальність, вкладені DTO та каскадне видалення.
-
-У файлі `validation/catalog.ts` використано бібліотеку `validator` (`isLength`, `isEmail`) і штатний обробник `CustomError` Express-бойлерплейту. Для запуску потрібен Node.js 22; HTTP-сервер очікує готовності з’єднання з PostgreSQL.
-
-Приклад методу спільного сервісу:
-
-```ts
-async findOne(id: Entity['id']): Promise<Entity> {
-  const entity = await this.repository.findOne(id, { relations: this.relations });
-  if (!entity) throw this.notFound();
-  return entity;
-}
-```
 
 ## Запуск у Windows
 
@@ -122,4 +106,4 @@ npm run seed:run
 npm run dev
 ```
 
-Дочекайтеся `accepting connections` перед міграціями. API: `http://localhost:4000/v1`. Для POST `/auth/login` використовуйте навчальні дані `admin@admin.com` / `pass1`. Прогін колекції: `npx newman run ./postman/Cheese_Supplies.postman_collection.json`. Фронтенд розташований у самостійному репозиторії `kpz_front`. Тестування 27.12: 24/24 запитів та 35/35 перевірок на Node 22.24.0.
+Дочекайтеся `accepting connections` перед міграціями. API: `http://localhost:4000/v1`. Для POST `/auth/login` використовуйте навчальні дані `admin@admin.com` / `pass1`. Імпортуйте колекцію Postman з папки postman. Фронтенд розташований у самостійному репозиторії `kpz_front`.
