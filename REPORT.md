@@ -5,7 +5,7 @@
 
 ### ЛПР №5. Сутності та REST API
 
-На базі Express, TypeScript, PostgreSQL і TypeORM реалізовано три сутності зі схеми [курсової роботи](https://github.com/mLeviGen/kursovaya2025db).
+На базі Express, TypeScript, PostgreSQL і TypeORM реалізовано три сутності зі схеми курсової роботи.
 
 | Сутність | Основні поля | Призначення |
 | --- | --- | --- |
